@@ -232,6 +232,39 @@ def apply_settings_modal_gpu_and_lazy_patch(content):
     return content
 
 
+def apply_chat_conversation_gpu_and_viewport_patch(content):
+    # 1. Enable upstream's non-maskImage top gradient overlay (autoscroll-top-fade) on Android in
+    #    ConversationView AutoScroll (pke) and prevent A8c from pinning offscreen maskImage surfaces
+    #    on Android WebView Skia OpenGL.
+    content = must_replace(
+        content,
+        'function mke(){return typeof CSS!=="undefined"&&typeof CSS.supports==="function"&&CSS.supports("-webkit-touch-callout","none")}',
+        'function mke(){return typeof window!=="undefined"&&(!!window.Android||typeof navigator!=="undefined"&&navigator.userAgent.toLowerCase().includes("android"))||typeof CSS!=="undefined"&&typeof CSS.supports==="function"&&CSS.supports("-webkit-touch-callout","none")}',
+        "mke_android_autoscroll_overlay_fade",
+    )
+    content = must_replace(
+        content,
+        "C=I=>{I!==x&&(x=I,l.style.maskImage=I,l.style.webkitMaskImage=I)},",
+        'C=I=>{if(typeof window!=="undefined"&&window.Android)return;I!==x&&(x=I,l.style.maskImage=I,l.style.webkitMaskImage=I)},',
+        "A8c_android_skip_maskImage_surface",
+    )
+    # 2. Guard Ira() (visualViewport.height) against collapsed/stale viewport heights on Android 11
+    #    custom ROMs & landscape transitions so .agy-shell never shrinks below 180px or when no input is focused.
+    content = must_replace(
+        content,
+        'function Ira(){var a=typeof window!=="undefined"?window.visualViewport:null;if(a&&Hra(a)&&a.height>0&&!(a.height>=Math.max(typeof document!=="undefined"?document.documentElement?.clientHeight||0:0,window.innerHeight,a.height+a.offsetTop)-1))return a.height}',
+        'function _agHasEditableFocus(){if(typeof document==="undefined")return!1;var b=document.activeElement;if(!b||b===document.body||b===document.documentElement)return!1;var c=(b.tagName||"").toUpperCase();return c==="INPUT"||c==="TEXTAREA"||b.isContentEditable===!0||!!(b.closest&&b.closest(\'[contenteditable="true"],[role="textbox"]\'))}function Ira(){var a=typeof window!=="undefined"?window.visualViewport:null;if(a&&Hra(a)&&a.height>=140&&!(typeof window!=="undefined"&&window.Android&&(a.height<180||!_agHasEditableFocus()))&&!(a.height>=Math.max(typeof document!=="undefined"?document.documentElement?.clientHeight||0:0,window.innerHeight,a.height+a.offsetTop)-1))return a.height}',
+        "Ira_android_visualViewport_height_guard",
+    )
+    content = must_replace(
+        content,
+        'var vk=new Set,wk;function xk(){Kra();vk.forEach(a=>{a()})}function Lra(a){var b=typeof window!=="undefined"?window.visualViewport:null;b&&vk.size===0&&!wk&&(Kra(),b.addEventListener("resize",xk),b.addEventListener("scroll",xk),window.addEventListener("resize",xk),wk=()=>{b.removeEventListener("resize",xk);b.removeEventListener("scroll",xk);window.removeEventListener("resize",xk)});vk.add(a);return',
+        'var vk=new Set,wk;function xk(){Kra();vk.forEach(a=>{a()})}function _agFk(){xk();setTimeout(xk,0)}function Lra(a){var b=typeof window!=="undefined"?window.visualViewport:null;b&&vk.size===0&&!wk&&(Kra(),b.addEventListener("resize",xk),b.addEventListener("scroll",xk),window.addEventListener("resize",xk),window.addEventListener("focusin",_agFk),window.addEventListener("focusout",_agFk),wk=()=>{b.removeEventListener("resize",xk);b.removeEventListener("scroll",xk);window.removeEventListener("resize",xk);window.removeEventListener("focusin",_agFk);window.removeEventListener("focusout",_agFk)});vk.add(a);return',
+        "Lra_focus_recheck_visualViewport",
+    )
+    return content
+
+
 def patch_main(file_path):
     if not os.path.isfile(file_path):
         print(f"[web-patch-2.42.0] file not found: {file_path}", file=sys.stderr)
@@ -259,7 +292,13 @@ def patch_main(file_path):
         and 'paddingRight:"2.75rem"' in content
         and "_agVis" in content
     ):
-        print("[web-patch-2.42.0] main.js already patched (v2.42.0 Android UI + Sectioned Settings + Smart Marketplace V3 + RootEB + OAuth/PDF + Notifications)")
+        if "_agHasEditableFocus" not in content:
+            content = apply_chat_conversation_gpu_and_viewport_patch(content)
+            with open(file_path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(content)
+            print("[web-patch-2.42.2] Applied chat Skia OpenGL & visualViewport guard patch to main.js")
+            return True
+        print("[web-patch-2.42.2] main.js already patched (v2.42.2 Android UI + Sectioned Settings + Smart Marketplace V3 + RootEB + OAuth/PDF + Notifications + Chat Skia/Viewport fix)")
         return True
 
     # 1a. a1c() system theme resolver via window.Android.getTheme()
@@ -631,6 +670,7 @@ def patch_main(file_path):
     content = apply_plugin_oauth_and_pdf_patch(content)
     content = apply_notification_visibility_patch(content)
     content = apply_settings_modal_gpu_and_lazy_patch(content)
+    content = apply_chat_conversation_gpu_and_viewport_patch(content)
 
     assert "Desktop Mode" not in content, "Desktop Mode must not be present in Android main.js"
 

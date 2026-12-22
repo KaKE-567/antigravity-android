@@ -21,6 +21,11 @@ export CURL_CA_BUNDLE="$PREFIX/etc/tls/cert.pem"
 export GIT_SSL_CAINFO="$PREFIX/etc/tls/cert.pem"
 export OPENSSL_CONF="$PREFIX/etc/tls/openssl.cnf"
 export LANG="${LANG:-C.UTF-8}"
+if [ -z "${TZ:-}" ] && [ -x /system/bin/getprop ]; then
+    _agy_tz="$(/system/bin/getprop persist.sys.timezone 2>/dev/null || true)"
+    [ -n "$_agy_tz" ] && TZ="$_agy_tz"
+    unset _agy_tz
+fi
 export TZ="${TZ:-UTC}"
 export JDK_JAVA_OPTIONS="-Duser.home=$HOME -Djava.io.tmpdir=$PREFIX/tmp"
 # CPU & toolchain compatibility: baseline ARMv8.0-A with dynamic outline atomics
