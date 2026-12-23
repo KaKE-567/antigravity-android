@@ -310,12 +310,46 @@ def apply_chat_conversation_gpu_and_viewport_patch(content):
     content = must_replace(content, '"85dvh"', '`85${_agDU}`', "inline_85dvh", expected_count=3)
     content = must_replace(content, '"80dvh"', '`80${_agDU}`', "inline_80dvh", expected_count=2)
     content = must_replace(content, '"75dvh"', '`75${_agDU}`', "inline_75dvh", expected_count=1)
+    # 4. Prevent Chromium cc::TileManager GPU tile memory exhaustion (#33, #37, #38):
+    #    remove maskImage offscreen RenderSurface allocations on virtualized conversation
+    #    list scrollers, VerticalScrollFade (vJ), and KEe command output, and set
+    #    visibility:hidden on the closed mobile sidebar drawer once its slide-out finishes.
+    content = must_replace(
+        content,
+        'style:{scrollbarWidth:"none",msOverflowStyle:"none",maskImage:d,WebkitMaskImage:d}},a)};vJ.displayName="VerticalScrollFade";',
+        'style:{scrollbarWidth:"none",msOverflowStyle:"none"}},a)};vJ.displayName="VerticalScrollFade";',
+        "VerticalScrollFade_no_gpu_mask",
+    )
+    content = must_replace(
+        content,
+        'ta-testid":"conversation-list-sidebar",["data-sidebar-scroll-container"]:l?void 0:"true",\nclassName:sj("relative w-full",!l&&"h-full overflow-y-auto overscroll-none outline-none",h),style:{maskImage:!l&&va.bottom&&mb.length===0?"linear-gradient(to bottom, black calc(100% - 32px), transparent)":void 0}},',
+        'ta-testid":"conversation-list-sidebar",["data-sidebar-scroll-container"]:l?void 0:"true",\nclassName:sj("relative w-full",!l&&"h-full overflow-y-auto overscroll-none outline-none",h)},',
+        "conversation_list_sidebar_no_gpu_mask",
+    )
+    content = must_replace(
+        content,
+        'tabIndex:-1,onScroll:h,className:sj("relative flex-1 min-h-0 overflow-y-auto outline-none flex flex-col",!b&&"py-3"),style:{gap:b?void 0:A,maskImage:y&&g.bottom?"linear-gradient(to bottom, transparent, black 24px, black calc(100% - 24px), transparent)":y?"linear-gradient(to bottom, transparent, black 24px)":g.bottom?"linear-gradient(to bottom, black calc(100% - 24px), transparent)":void 0}},',
+        'tabIndex:-1,onScroll:h,className:sj("relative flex-1 min-h-0 overflow-y-auto outline-none flex flex-col",!b&&"py-3"),style:{gap:b?void 0:A}},',
+        "sidebar_scroll_container_no_gpu_mask",
+    )
+    content = must_replace(
+        content,
+        'I.createElement("div",{ref:n,onScroll:Q,className:"w-full h-full overflow-y-auto",style:{contain:"strict",\nmaskImage:d}},',
+        'I.createElement("div",{ref:n,onScroll:Q,className:"w-full h-full overflow-y-auto",style:{contain:"strict"}},',
+        "KEe_command_scroller_no_gpu_mask",
+    )
+    content = must_replace(
+        content,
+        'I.createElement("div",{className:"absolute inset-0 z-40 bg-black/40",style:{opacity:h?1:0,\npointerEvents:h?"auto":"none",transition:ba?void 0:"opacity 300ms var(--ease-expo-out)"},onClick:()=>ma(XMa(!1)),"aria-hidden":"true","data-browser-occluder":h?"true":void 0,"data-testid":"sidebar-popover-backdrop"}),I.createElement("div",{className:"surface-opaque absolute inset-y-0 left-0 z-50 flex flex-col bg-background border-r border-border shadow-xl max-w-[85%]",style:{width:g,transform:h?"translateX(0)":"translateX(-100%)",pointerEvents:h?"auto":"none",transition:ba?void 0:"transform 300ms var(--ease-expo-out)"},\nrole:"dialog","aria-modal":"true","aria-hidden":!h},a)',
+        'I.createElement("div",{className:"absolute inset-0 z-40 bg-black/40",style:{opacity:h?1:0,visibility:h?"visible":"hidden",\npointerEvents:h?"auto":"none",transition:ba?void 0:h?"opacity 300ms var(--ease-expo-out), visibility 0s":"opacity 300ms var(--ease-expo-out), visibility 0s 300ms"},onClick:()=>ma(XMa(!1)),"aria-hidden":"true","data-browser-occluder":h?"true":void 0,"data-testid":"sidebar-popover-backdrop"}),I.createElement("div",{className:"surface-opaque absolute inset-y-0 left-0 z-50 flex flex-col bg-background border-r border-border shadow-xl max-w-[85%]",style:{width:g,visibility:h?"visible":"hidden",transform:h?"translateX(0)":"translateX(-100%)",pointerEvents:h?"auto":"none",transition:ba?void 0:h?"transform 300ms var(--ease-expo-out), visibility 0s":"transform 300ms var(--ease-expo-out), visibility 0s 300ms"},\nrole:"dialog","aria-modal":"true","aria-hidden":!h},a)',
+        "mobile_sidebar_drawer_hidden_when_closed",
+    )
     return content
 
 
 def patch_main(file_path):
     if not os.path.isfile(file_path):
-        print(f"[web-patch-2.43.0] file not found: {file_path}", file=sys.stderr)
+        print(f"[web-patch-2.43.1] file not found: {file_path}", file=sys.stderr)
         return False
 
     with open(file_path, "r", encoding="utf-8") as f:
@@ -338,8 +372,9 @@ def patch_main(file_path):
         and 'document.visibilityState==="hidden"||!document.hasFocus()' in content
         and "_agVis" in content
         and "_agHasEditableFocus" in content
+        and "visibility 0s 300ms" in content
     ):
-        print("[web-patch-2.43.0] main.js already patched (v2.43.0 Android UI + Preview + Smart Marketplace V3 + RootEB + OAuth/PDF + Notifications + WebView Compatibility)")
+        print("[web-patch-2.43.1] main.js already patched (v2.43.1 Android UI + Preview + Smart Marketplace V3 + RootEB + OAuth/PDF + Notifications + GPU Tile Optimization)")
         return True
 
     # 0. Top-level viewport unit helper (_agDU = "dvh" when supported, "vh" on Chromium < 108)

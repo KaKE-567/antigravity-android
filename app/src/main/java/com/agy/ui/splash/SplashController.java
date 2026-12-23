@@ -122,6 +122,15 @@ public final class SplashController {
     public void setVisible() {
         dismissed = false;
         view.animate().cancel();
+        if (root != null && view.getParent() == null) {
+            root.addView(view, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT));
+        }
+        try {
+            view.onResume();
+        } catch (Throwable ignored) {
+        }
         view.setAlpha(1f);
         if (view.getVisibility() != View.VISIBLE) {
             view.setVisibility(View.VISIBLE);
@@ -143,7 +152,20 @@ public final class SplashController {
                 .withEndAction(new Runnable() {
                     @Override
                     public void run() {
+                        if (!dismissed) {
+                            return;
+                        }
                         view.setVisibility(View.GONE);
+                        try {
+                            view.stopLoading();
+                            view.loadUrl("about:blank");
+                            view.onPause();
+                        } catch (Throwable ignored) {
+                        }
+                        if (root != null && view.getParent() == root) {
+                            root.removeView(view);
+                        }
+                        mode = -1;
                     }
                 })
                 .start();
