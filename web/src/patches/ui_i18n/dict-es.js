@@ -1670,6 +1670,7 @@ var DICT_ES = {
   "New Remote Project": "Nuevo proyecto remoto",
   "New Side Question": "Nueva pregunta lateral",
   "New Tab": "Nueva pestaña",
+  "New Preview": "Nueva vista previa",
   "New Terminal": "Nueva terminal",
   "New Terminal Tab": "Nueva pestaña de terminal",
   "New Window": "Nueva ventana",

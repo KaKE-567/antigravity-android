@@ -1670,6 +1670,7 @@ var DICT_RU = {
   "New Remote Project": "Новый удалённый проект",
   "New Side Question": "Новый боковой вопрос",
   "New Tab": "Новая вкладка",
+  "New Preview": "Новый предпросмотр",
   "New Terminal": "Новый терминал",
   "New Terminal Tab": "Новая вкладка терминала",
   "New Window": "Новое окно",

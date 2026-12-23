@@ -1670,6 +1670,7 @@ var DICT_ZH_TW = {
   "New Remote Project": "新增遠端專案",
   "New Side Question": "新增側邊提問",
   "New Tab": "新增分頁",
+  "New Preview": "新增預覽",
   "New Terminal": "新增終端機",
   "New Terminal Tab": "新增終端機分頁",
   "New Window": "新增視窗",

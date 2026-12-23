@@ -1670,6 +1670,7 @@ var DICT_ZH_CN = {
   "New Remote Project": "新建远程项目",
   "New Side Question": "新建侧边提问",
   "New Tab": "新建标签页",
+  "New Preview": "新建预览",
   "New Terminal": "新建终端",
   "New Terminal Tab": "新建终端标签页",
   "New Window": "新建窗口",

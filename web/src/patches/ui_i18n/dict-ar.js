@@ -1670,6 +1670,7 @@ var DICT_AR = {
   "New Remote Project": "مشروع بعيد جديد",
   "New Side Question": "سؤال جانبي جديد",
   "New Tab": "علامة تبويب جديدة",
+  "New Preview": "معاينة جديدة",
   "New Terminal": "طرفية جديدة",
   "New Terminal Tab": "علامة تبويب طرفية جديدة",
   "New Window": "نافذة جديدة",
