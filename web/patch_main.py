@@ -313,6 +313,37 @@ def apply_chat_conversation_gpu_and_viewport_patch(content):
     return content
 
 
+def apply_cloud_stream_retry_patch(content):
+    # Give slow Cloud ACE uVM boots enough time before Xda declares trajectory_not_found
+    # and N5d dismisses/clears the open conversation view.
+    content = must_replace(
+        content,
+        "if(Wda(H)){if(B++,B>=5){try{x?.(H,b)}catch(M){}u?.(String(H));k=!1}}",
+        "if(Wda(H)){if(B++,B>=20){try{x?.(H,b)}catch(M){}u?.(String(H));k=!1}}",
+        "Xda_cloud_not_found_retry_limit",
+    )
+    return content
+
+
+def apply_cloud_visibility_and_has_guard_patch(content):
+    # 1. Prevent Aze() from dropping Cloud conversations that have no projectId,
+    #    belong to "outside-of-project", or arrive while readProjects is still loading.
+    content = must_replace(
+        content,
+        'return l?.cloud?!(!m||!d.has(m)):k||!m||m==="outside-of-project"||c.has(m)',
+        'return l?.cloud?(!m||m==="outside-of-project"||f||d.has(m)||c.has(m)||k):k||!m||m==="outside-of-project"||c.has(m)',
+        "Aze_show_cloud_conversations",
+    )
+    # 2. Guard :has() inside bte step-row querySelectorAll for Chromium < 105 WebViews.
+    content = must_replace(
+        content,
+        'L=(0,I.useCallback)(()=>b.current?.querySelectorAll(\'[data-step-list] > :not([data-step-rows]):not(:has([data-step-rows])):not([role="separator"]), [data-step-rows] > :not([role="separator"])\')??[],[b])',
+        'L=(0,I.useCallback)(()=>{var ha=b.current;if(!ha)return[];try{return ha.querySelectorAll(\'[data-step-list] > :not([data-step-rows]):not(:has([data-step-rows])):not([role="separator"]), [data-step-rows] > :not([role="separator"])\')}catch(_e){return ha.querySelectorAll(\'[data-step-list] > :not([data-step-rows]):not([role="separator"]), [data-step-rows] > :not([role="separator"])\')}},[b])',
+        "bte_guard_has_selector",
+    )
+    return content
+
+
 def patch_main(file_path):
     if not os.path.isfile(file_path):
         print(f"[web-patch-2.43.0] file not found: {file_path}", file=sys.stderr)
@@ -339,6 +370,18 @@ def patch_main(file_path):
         and "_agVis" in content
         and "_agHasEditableFocus" in content
     ):
+        changed = False
+        if "if(Wda(H)){if(B++,B>=20)" not in content:
+            content = apply_cloud_stream_retry_patch(content)
+            changed = True
+        if 'l?.cloud?(!m||m==="outside-of-project"||f||d.has(m)||c.has(m)||k)' not in content:
+            content = apply_cloud_visibility_and_has_guard_patch(content)
+            changed = True
+        if changed:
+            with open(file_path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(content)
+            print("[web-patch-2.43.0] Applied cloud visibility / retry / :has() guard patches to main.js")
+            return True
         print("[web-patch-2.43.0] main.js already patched (v2.43.0 Android UI + Preview + Smart Marketplace V3 + RootEB + OAuth/PDF + Notifications + WebView Compatibility)")
         return True
 
@@ -740,6 +783,8 @@ def patch_main(file_path):
     content = apply_notification_visibility_patch(content)
     content = apply_settings_modal_gpu_and_lazy_patch(content)
     content = apply_chat_conversation_gpu_and_viewport_patch(content)
+    content = apply_cloud_stream_retry_patch(content)
+    content = apply_cloud_visibility_and_has_guard_patch(content)
 
     assert "Desktop Mode" not in content, "Desktop Mode must not be present in Android main.js"
 

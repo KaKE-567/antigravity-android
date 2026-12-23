@@ -56,10 +56,12 @@ public final class WebSettingsFactory {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             settings.setSafeBrowsingEnabled(false);
         }
-        // Offscreen preraster: keeps tiles GPU-ready off the main thread (API 23+).
+        // Offscreen preraster keeps tiles GPU-ready off the main thread (API 23+),
+        // but on Android 10 (API 29) it can exhaust Chromium's tile memory limits
+        // (cc/tiles/tile_manager.cc) and leave conversations blank.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             try {
-                settings.setOffscreenPreRaster(true);
+                settings.setOffscreenPreRaster(Build.VERSION.SDK_INT != Build.VERSION_CODES.Q);
             } catch (Exception e) {
                 Log.w(TAG, "setOffscreenPreRaster failed", e);
             }

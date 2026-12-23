@@ -79,13 +79,15 @@ function scheduleStaleSummaryCheck() {
     for (var i = 0; i < snapshot.length; i++) {
       var entry = snapshot[i];
       if (!entry || entry.closed || entry.kind !== 'summaries') continue;
-      if (now - entry.startedAt < 9000) continue;
-      if (entry.lastChunkAt < targetTs - 1500) {
+      // Cloud (backend: 2) ACE uVM provisioning can stay quiet for >15s;
+      // only recycle after a genuinely long stale gap.
+      if (now - entry.startedAt < 45000) continue;
+      if (entry.lastChunkAt < targetTs - 20000) {
         streamResumeStats.summaryWatchdogRecycles++;
         entry.recycle('stale-summary-sync');
       }
     }
-  }, 8500);
+  }, 45000);
 }
 
 function buildGrpcWebOkTrailer() {
@@ -247,7 +249,7 @@ function probeTrackedSockets(reason, explicitAwayMs) {
             ws.close(4000, 'agy-resume-probe-timeout');
           } catch (e) {}
         }
-      }, 1200);
+      }, 5000);
     })(trackedConnectSockets[i]);
   }
 }
@@ -532,7 +534,7 @@ function installWebSocketResumeGuard() {
   global.addEventListener('focus', function () {
     var blurMs = lastBlurredAt > 0 ? Math.max(0, Date.now() - lastBlurredAt) : 0;
     lastBlurredAt = 0;
-    if (blurMs >= 2000) {
+    if (lastHiddenAt > 0 || blurMs >= 15000) {
       probeTrackedSockets('window-focus', blurMs);
     }
   });
